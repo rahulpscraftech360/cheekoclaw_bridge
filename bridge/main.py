@@ -37,14 +37,20 @@ from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from .config import BRIDGE_HOST, BRIDGE_PORT, OMI_SECRET_TOKEN, QUICK_RESPONSE_TIMEOUT
+from .config import (
+    BRIDGE_HOST, BRIDGE_PORT, OMI_SECRET_TOKEN, QUICK_RESPONSE_TIMEOUT,
+    DEEPGRAM_API_KEY, ELEVENLABS_API_KEY,
+)
 from .openclaw_client import openclaw_client
+from .voice_endpoint import voice_router
 
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
 )
+# Enable DEBUG for voice session to see state transitions and detailed logs
+logging.getLogger("bridge.voice_session").setLevel(logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 app = FastAPI(
@@ -61,6 +67,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Mount voice WebSocket router
+app.include_router(voice_router)
 
 
 class ToolRequest(BaseModel):
@@ -213,6 +222,10 @@ async def health_check():
         "service": "openclaw-bridge",
         "openclaw_connected": openclaw_ok,
         "token_configured": token_configured,
+        "voice": {
+            "deepgram_configured": bool(DEEPGRAM_API_KEY),
+            "elevenlabs_configured": bool(ELEVENLABS_API_KEY),
+        },
     }
 
 
@@ -234,11 +247,8 @@ async def root():
 
 @app.on_event("startup")
 async def startup_event():
-    """Connect to OpenClaw on startup for persistent connection."""
-    try:
-        await openclaw_client.connect()
-    except Exception as e:
-        logger.warning(f"Could not connect to OpenClaw on startup: {e} (will retry on first request)")
+    """Log startup info. Voice sessions create per-session OpenClaw connections from hello credentials."""
+    logger.info("Bridge ready. Voice sessions will connect to OpenClaw using credentials from client hello.")
 
 
 @app.on_event("shutdown")
@@ -252,7 +262,7 @@ def main():
     import uvicorn
 
     logger.info(f"Starting OpenClaw Bridge on {BRIDGE_HOST}:{BRIDGE_PORT}")
-    logger.info("Make sure OpenClaw is running at ws://127.0.0.1:18789")
+    logger.info("Voice clients pass OpenClaw credentials via hello message")
 
     if not OMI_SECRET_TOKEN:
         logger.warning("=" * 60)

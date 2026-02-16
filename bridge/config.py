@@ -25,3 +25,10 @@ OPENCLAW_TIMEOUT = float(os.getenv("OPENCLAW_TIMEOUT", "120.0"))
 # return acknowledgment to user and continue waiting in background,
 # then send result via callback when complete
 QUICK_RESPONSE_TIMEOUT = float(os.getenv("QUICK_RESPONSE_TIMEOUT", "110.0"))
+
+# --- Voice processing (Deepgram STT + ElevenLabs TTS) ---
+DEEPGRAM_API_KEY = os.getenv("DEEPGRAM_API_KEY", "")
+DEEPGRAM_MODEL = os.getenv("DEEPGRAM_MODEL", "nova-2")
+ELEVENLABS_API_KEY = os.getenv("ELEVENLABS_API_KEY", "")
+ELEVENLABS_VOICE_ID = os.getenv("ELEVENLABS_VOICE_ID", "21m00Tcm4TlvDq8ikWAM")
+ELEVENLABS_MODEL_ID = os.getenv("ELEVENLABS_MODEL_ID", "eleven_turbo_v2_5")
