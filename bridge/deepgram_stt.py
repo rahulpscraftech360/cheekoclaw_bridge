@@ -45,7 +45,7 @@ class DeepgramSTT:
     async def connect(self):
         """Open a streaming connection to Deepgram."""
         params = (
-            f"?encoding=linear16"
+            f"?encoding=opus"
             f"&sample_rate=16000"
             f"&channels=1"
             f"&model={self._model}"
@@ -62,10 +62,10 @@ class DeepgramSTT:
         self._recv_task = asyncio.create_task(self._recv_loop())
         logger.info("Deepgram STT connected")
 
-    async def send_audio(self, pcm_bytes: bytes):
-        """Send raw PCM audio bytes (16-bit LE, 16kHz mono) to Deepgram."""
+    async def send_audio(self, audio_bytes: bytes):
+        """Send audio bytes (Opus frames or raw PCM) to Deepgram."""
         if self._ws:
-            await self._ws.send(pcm_bytes)
+            await self._ws.send(audio_bytes)
 
     async def finalize(self) -> str:
         """Send CloseStream message and wait for the final transcript.

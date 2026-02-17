@@ -5,7 +5,7 @@ import json
 import logging
 import os
 import uuid
-from typing import Callable, Optional
+from typing import Callable, Coroutine, Optional
 
 from websockets import connect
 from websockets.exceptions import ConnectionClosed, WebSocketException
@@ -104,7 +104,7 @@ def _check_terminal_state(event: dict) -> tuple[str, bool]:
 
 
 # Type for the callback function that sends follow-up results
-FollowupCallback = Callable[[str], asyncio.coroutines]
+FollowupCallback = Callable[[str], Coroutine]
 
 
 class OpenClawClient:
